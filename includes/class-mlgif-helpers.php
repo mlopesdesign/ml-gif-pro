@@ -26,6 +26,18 @@ final class MLGIF_Helpers {
         return class_exists('Imagick');
     }
 
+    /** Imagick com gravação WebP (libwebp) disponível. */
+    public static function webp_available(): bool {
+        if (!class_exists('Imagick')) {
+            return false;
+        }
+        try {
+            return count(Imagick::queryFormats('WEBP')) > 0;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
     public static function get_upload_dir(): array {
         return wp_upload_dir();
     }
