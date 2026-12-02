@@ -6,103 +6,64 @@ if (!defined('ABSPATH')) {
 /**
  * MLGIF_Optimizer
  *
- * Reduz o tamanho do GIF gerado via três estratégias progressivas:
+ * Converte os frames (em cor real) para GIF com a melhor nitidez possível:
  *
- *  Level 1 — padrão (já aplicado no engine): quantizeImages(256) + deconstructImages + optimizeImageLayers
- *  Level 2 — otimização moderada: paleta reduzida (128 cores), remapeamento, lossy inter-frame diff
- *  Level 3 — otimização agressiva: paleta mínima (64 cores), dithering Floyd-Steinberg, max layer diff
+ *  - Cada frame recebe a SUA PRÓPRIA paleta (paleta local), em vez de uma paleta única
+ *    dividida entre todas as fotos — a causa das manchas/posterização até a 1.1.4.6.
+ *  - Dithering ativado (Riemersma, padrão do ImageMagick): degradês ficam lisos, sem faixas.
+ *  - A redução de cores acontece UMA vez, depois de todo redimensionamento.
+ *  - optimizeImageLayers só recorta a área que mudou entre frames (sem perda de qualidade).
  *
- * Integração: chamado ao final de MLGIF_Engine::generate(), ANTES de writeImages().
- * O objeto Imagick otimizado é retornado com metadados de redução.
+ *  Level 1 — máxima qualidade: 256 cores por frame (padrão)
+ *  Level 2 — equilibrado: 128 cores por frame
+ *  Level 3 — menor arquivo: 64 cores por frame
  */
 final class MLGIF_Optimizer {
 
     /**
-     * Aplica o nível de otimização ao objeto Imagick.
-     *
-     * @param Imagick $animation  Objeto com os frames já montados (antes de writeImages).
-     * @param int     $level      1 = básico, 2 = moderado, 3 = agressivo.
+     * @param Imagick $animation  Frames em cor real, com delays já aplicados.
+     * @param int     $level      1 = máxima qualidade, 2 = equilibrado, 3 = menor arquivo.
      * @return array{imagick: Imagick, colors: int, dither: bool}
      */
     public function optimize(Imagick $animation, int $level): array {
-        $level = max(1, min(3, $level));
+        $level  = max(1, min(3, $level));
+        $colors = [1 => 256, 2 => 128, 3 => 64][$level];
 
-        switch ($level) {
-            case 3:
-                return $this->apply_aggressive($animation);
-            case 2:
-                return $this->apply_moderate($animation);
-            default:
-                return $this->apply_basic($animation);
+        $has_alpha = false;
+        $animation->resetIterator();
+        foreach ($animation as $frame) {
+            if ($frame->getImageAlphaChannel()) {
+                $has_alpha = true;
+            }
+            // Todos os frames têm o tamanho do GIF: zera a página virtual (exigido por optimizeImageLayers)
+            $frame->setImagePage($frame->getImageWidth(), $frame->getImageHeight(), 0, 0);
+            // quantizeImage(cores, espaço, profundidade, dither, measureError)
+            $frame->quantizeImage($colors, Imagick::COLORSPACE_SRGB, 0, true, false);
+            $frame->setImageFormat('gif');
         }
-    }
-
-    /**
-     * Level 1 — básico (256 cores, sem dithering extra).
-     * O engine já faz deconstructImages + optimizeImageLayers; aqui apenas quantize.
-     */
-    private function apply_basic(Imagick $animation): array {
-        $animation->quantizeImages(
-            256,
-            Imagick::COLORSPACE_SRGB,
-            0,
-            false,
-            false
-        );
-        return ['imagick' => $animation, 'colors' => 256, 'dither' => false];
-    }
-
-    /**
-     * Level 2 — moderado (128 cores, remapeamento adaptativo).
-     */
-    private function apply_moderate(Imagick $animation): array {
-        // Remapear paleta global antes de quantizar
         $animation->resetIterator();
 
-        // Quantize com remapeamento (último param = true = remap)
-        $animation->quantizeImages(
-            128,
-            Imagick::COLORSPACE_SRGB,
-            0,
-            false,
-            true
-        );
+        // Com fundo transparente, optimizeImageLayers descarta o canal alpha: frames inteiros,
+        // cada um limpando o anterior (dispose = background), para a transparência ficar real.
+        if ($has_alpha) {
+            $animation->resetIterator();
+            foreach ($animation as $frame) {
+                $frame->setImageDispose(Imagick::DISPOSE_BACKGROUND);
+            }
+            $animation->resetIterator();
+            return ['imagick' => $animation, 'colors' => $colors, 'dither' => true];
+        }
 
-        // Reaplica layer diff para maximizar transparência entre frames
-        $deconstructed = $animation->deconstructImages();
+        $optimized = $animation->optimizeImageLayers();
         $animation->destroy();
 
-        $optimized = $deconstructed->optimizeImageLayers();
-        $deconstructed->destroy();
+        $optimized->resetIterator();
+        foreach ($optimized as $frame) {
+            $frame->setImageFormat('gif');
+        }
+        $optimized->resetIterator();
 
-        return ['imagick' => $optimized, 'colors' => 128, 'dither' => false];
-    }
-
-    /**
-     * Level 3 — agressivo (64 cores, Floyd-Steinberg dithering, max inter-frame).
-     */
-    private function apply_aggressive(Imagick $animation): array {
-        // Dithering Floyd-Steinberg via quantize com measureError = false, dither = true
-        // Imagick::DITHER_FS não é constante em todas as builds; usamos quantize com o flag
-        $animation->quantizeImages(
-            64,
-            Imagick::COLORSPACE_SRGB,
-            0,
-            true,   // measureError = true aplica erro difuso (Floyd-Steinberg via Imagick)
-            true    // remapColors
-        );
-
-        $deconstructed = $animation->deconstructImages();
-        $animation->destroy();
-
-        $optimized = $deconstructed->optimizeImageLayers();
-        $deconstructed->destroy();
-
-        // Segunda passagem de otimização de camadas
-        $optimized2 = $optimized->optimizeImageLayers();
-        $optimized->destroy();
-
-        return ['imagick' => $optimized2, 'colors' => 64, 'dither' => true];
+        return ['imagick' => $optimized, 'colors' => $colors, 'dither' => true];
     }
 
     /**
@@ -131,9 +92,9 @@ final class MLGIF_Optimizer {
      */
     public static function level_labels(): array {
         return [
-            '1' => 'Básica — 256 cores (padrão)',
-            '2' => 'Moderada — 128 cores (−20 a −40%)',
-            '3' => 'Agressiva — 64 cores + dithering (−40 a −70%)',
+            '1' => 'Máxima qualidade — 256 cores por imagem (padrão)',
+            '2' => 'Equilibrada — 128 cores por imagem',
+            '3' => 'Arquivo menor — 64 cores por imagem',
         ];
     }
 }

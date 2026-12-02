@@ -29,7 +29,7 @@ final class MLGIF_Engine {
         $loop_flag      = isset($settings['loop_infinite']) ? (bool) $settings['loop_infinite'] : true;
         $loop           = $loop_flag ? 0 : max(1, (int) ($settings['loop_count'] ?? 1));
         $fit_mode       = in_array((string) ($settings['fit_mode'] ?? 'cover'), ['cover', 'contain', 'stretch'], true) ? (string) $settings['fit_mode'] : 'cover';
-        $transition     = in_array((string) ($settings['transition'] ?? 'none'), ['none', 'fade', 'slide', 'zoom'], true) ? (string) $settings['transition'] : 'none';
+        $transition     = in_array((string) ($settings['transition'] ?? 'none'), ['none', 'fade', 'slide', 'zoom'], true) ? (string) ($settings['transition'] ?? 'none') : 'none';
         $optimize_level = max(1, min(3, (int) ($settings['optimize_level'] ?? 1)));
 
         // Cor de fundo e margens
@@ -99,7 +99,8 @@ final class MLGIF_Engine {
                     $single = $src;
                 }
 
-                $single->setImageFormat('gif');
+                // Processa em cor real (24 bits). A redução para 256 cores acontece uma única vez, no final.
+                $single->setImageFormat('png');
                 $single->setImageColorspace(Imagick::COLORSPACE_SRGB);
                 $single->stripImage();
 
@@ -122,7 +123,7 @@ final class MLGIF_Engine {
                         $offset_y = (int) round(($height - $new_h) / 2);
                         $single->resizeImage($new_w, $new_h, Imagick::FILTER_LANCZOS, 1);
                         $canvas = new Imagick();
-                        $canvas->newImage($width, $height, $bg_color, 'gif');
+                        $canvas->newImage($width, $height, $bg_color, 'png');
                         if ($use_transparent_bg) {
                             $canvas->setImageAlphaChannel(Imagick::ALPHACHANNEL_SET);
                         }
@@ -144,7 +145,7 @@ final class MLGIF_Engine {
                             $offset_y = (int) round(($height - $new_h) / 2);
                             $single->resizeImage($new_w, $new_h, Imagick::FILTER_LANCZOS, 1);
                             $canvas_m = new Imagick();
-                            $canvas_m->newImage($width, $height, $bg_color, 'gif');
+                            $canvas_m->newImage($width, $height, $bg_color, 'png');
                             if ($use_transparent_bg) {
                                 $canvas_m->setImageAlphaChannel(Imagick::ALPHACHANNEL_SET);
                             }
@@ -174,7 +175,6 @@ final class MLGIF_Engine {
 
                 foreach ($processed_frames as $idx => $pframe) {
                     $pframe->setImageDelay($duration);
-                    $pframe->setImageFormat('gif');
                     $animation->addImage($pframe);
 
                     $next = $processed_frames[($idx + 1) % count($processed_frames)];
@@ -182,7 +182,7 @@ final class MLGIF_Engine {
                     for ($s = 1; $s <= $steps; $s++) {
                         $t      = $s / ($steps + 1);
                         $canvas = new Imagick();
-                        $canvas->newImage($width, $height, $bg_color, 'gif');
+                        $canvas->newImage($width, $height, $bg_color, 'png');
 
                         if ($transition === 'fade') {
                             // BUG-C FIX: deep copy via blob em vez de clone PHP
@@ -217,7 +217,7 @@ final class MLGIF_Engine {
                         }
 
                         $canvas->setImageDelay($step_dur);
-                        $canvas->setImageFormat('gif');
+
                         $animation->addImage($canvas);
                         $canvas->destroy();
                     }
@@ -225,7 +225,6 @@ final class MLGIF_Engine {
             } else {
                 foreach ($processed_frames as $pframe) {
                     $pframe->setImageDelay($duration);
-                    $pframe->setImageFormat('gif');
                     $animation->addImage($pframe);
                 }
             }
@@ -245,27 +244,19 @@ final class MLGIF_Engine {
             }
             $animation->resetIterator();
 
-            // deconstructImages + optimizeImageLayers retornam NOVO objeto
-            $deconstructed = $animation->deconstructImages();
-            $animation->destroy();
+            // Paleta própria por frame + dithering + otimização de camadas (sem perda) — ver MLGIF_Optimizer
+            $optimizer    = new MLGIF_Optimizer();
+            $opt_result   = $optimizer->optimize($animation, $optimize_level);
+            $final_object = $opt_result['imagick'];
 
-            $optimized_base = $deconstructed->optimizeImageLayers();
-            $deconstructed->destroy();
-
-            // BUG-D FIX: reaplicar delays e loop no objeto otimizado base
-            $optimized_base->resetIterator();
+            // BUG-D FIX: reaplicar delays (optimizeImageLayers pode perdê-los)
+            $final_object->resetIterator();
             $i = 0;
-            foreach ($optimized_base as $frame) {
+            foreach ($final_object as $frame) {
                 $frame->setImageDelay($delays_before[$i] ?? $duration);
-                $frame->setImageIterations($loop);
                 $i++;
             }
-            $optimized_base->resetIterator();
-
-            // Passar pelo MLGIF_Optimizer
-            $optimizer    = new MLGIF_Optimizer();
-            $opt_result   = $optimizer->optimize($optimized_base, $optimize_level);
-            $final_object = $opt_result['imagick'];
+            $final_object->resetIterator();
 
             // Reaplicar loop no objeto final pós-optimizer
             $final_object->resetIterator();
@@ -338,7 +329,7 @@ final class MLGIF_Engine {
     private function clone_frame(Imagick $src): Imagick {
         $copy = new Imagick();
         $copy->readImageBlob($src->getImageBlob());
-        $copy->setImageFormat('gif');
+        $copy->setImageFormat('png');
         return $copy;
     }
 
