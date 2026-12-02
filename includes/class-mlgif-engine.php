@@ -31,6 +31,8 @@ final class MLGIF_Engine {
         $fit_mode       = in_array((string) ($settings['fit_mode'] ?? 'cover'), ['cover', 'contain', 'stretch'], true) ? (string) $settings['fit_mode'] : 'cover';
         $transition     = in_array((string) ($settings['transition'] ?? 'none'), ['none', 'fade', 'slide', 'zoom'], true) ? (string) ($settings['transition'] ?? 'none') : 'none';
         $optimize_level = max(1, min(3, (int) ($settings['optimize_level'] ?? 1)));
+        $quality        = max(1, min(100, (int) ($settings['quality'] ?? 85)));
+        $output_format  = in_array((string) ($settings['output_format'] ?? 'webp'), ['gif', 'webp'], true) ? (string) ($settings['output_format'] ?? 'webp') : 'webp';
 
         // Cor de fundo e margens
         $bg_color_raw = trim((string) ($settings['bg_color'] ?? ''));
@@ -51,6 +53,12 @@ final class MLGIF_Engine {
 
         $frames = [];
         $errors = [];
+
+        // WebP animado precisa de Imagick compilado com libwebp; sem ele, gera GIF e avisa.
+        if ($output_format === 'webp' && !MLGIF_Helpers::webp_available()) {
+            $output_format = 'gif';
+            $errors[] = 'O Imagick deste servidor não suporta WebP: foi gerado GIF.';
+        }
 
         foreach ($image_ids as $image_id) {
             $file_path = get_attached_file((int) $image_id);
@@ -73,7 +81,7 @@ final class MLGIF_Engine {
         $upload    = wp_upload_dir();
         $base_path = trailingslashit((string) $upload['basedir']);
         $base_url  = trailingslashit((string) $upload['baseurl']);
-        $filename  = 'ml-gif-pro-' . $project_id . '-' . date('Ymd-His') . '.gif';
+        $filename  = 'ml-gif-pro-' . $project_id . '-' . date('Ymd-His') . '.' . $output_format;
         $out_path  = $base_path . $filename;
         $out_url   = $base_url . $filename;
 
@@ -244,36 +252,51 @@ final class MLGIF_Engine {
             }
             $animation->resetIterator();
 
-            // Paleta própria por frame + dithering + otimização de camadas (sem perda) — ver MLGIF_Optimizer
-            $optimizer    = new MLGIF_Optimizer();
-            $opt_result   = $optimizer->optimize($animation, $optimize_level);
-            $final_object = $opt_result['imagick'];
-
-            // BUG-D FIX: reaplicar delays (optimizeImageLayers pode perdê-los)
-            $final_object->resetIterator();
-            $i = 0;
-            foreach ($final_object as $frame) {
-                $frame->setImageDelay($delays_before[$i] ?? $duration);
-                $i++;
+            if ($output_format === 'webp') {
+                // WebP animado: milhões de cores e transparência real, sem paleta de 256 cores.
+                // 1º caminho: GD por frame (respeita a qualidade) + contêiner animado montado no PHP.
+                $opt_result = ['colors' => 0, 'dither' => false];
+                if ((new MLGIF_Webp())->write($animation, $quality, $loop, $out_path)) {
+                    $animation->destroy();
+                    $final_object = null;
+                } else {
+                    // 2º caminho: gravador WebP do próprio Imagick
+                    $final_object = $this->prepare_webp($animation, $quality);
+                }
+            } else {
+                // Paleta própria por frame + dithering + otimização de camadas (sem perda) — ver MLGIF_Optimizer
+                $optimizer    = new MLGIF_Optimizer();
+                $opt_result   = $optimizer->optimize($animation, $optimize_level);
+                $final_object = $opt_result['imagick'];
             }
-            $final_object->resetIterator();
 
-            // Reaplicar loop no objeto final pós-optimizer
-            $final_object->resetIterator();
-            foreach ($final_object as $frame) {
-                $frame->setImageIterations($loop);
+            if ($final_object !== null) {
+                // BUG-D FIX: reaplicar delays (optimizeImageLayers pode perdê-los)
+                $final_object->resetIterator();
+                $i = 0;
+                foreach ($final_object as $frame) {
+                    $frame->setImageDelay($delays_before[$i] ?? $duration);
+                    $i++;
+                }
+                $final_object->resetIterator();
+
+                // Reaplicar loop no objeto final pós-optimizer
+                $final_object->resetIterator();
+                foreach ($final_object as $frame) {
+                    $frame->setImageIterations($loop);
+                }
+                $final_object->resetIterator();
+
+                $final_object->writeImages($out_path, true);
+                $final_object->destroy();
             }
-            $final_object->resetIterator();
-
-            $final_object->writeImages($out_path, true);
-            $final_object->destroy();
 
             foreach ($processed_frames as $pf) {
                 try { $pf->destroy(); } catch (Exception $e) {}
             }
 
             // BUG-A + BUG-B FIX: patch binário correto
-            if (file_exists($out_path)) {
+            if ($output_format === 'gif' && file_exists($out_path)) {
                 $this->patch_gif_loop($out_path, $loop);
             }
 
@@ -315,11 +338,32 @@ final class MLGIF_Engine {
             'size_bytes'      => $final_size,
             'optimize_level'  => $optimize_level,
             'optimize_colors' => $opt_result['colors'],
+            'format'          => $output_format,
         ];
         if (!empty($errors)) {
             $result['warnings'] = $errors;
         }
         return $result;
+    }
+
+    /**
+     * Prepara os frames (cor real) para gravação como WebP animado com perdas controladas pela qualidade.
+     * Frames inteiros: cada um limpa o anterior, então a transparência funciona.
+     */
+    private function prepare_webp(Imagick $animation, int $quality): Imagick {
+        $animation->setFormat('WEBP');
+        $animation->setOption('webp:lossless', 'false');
+        $animation->setOption('webp:method', '4');
+        $animation->setOption('webp:alpha-quality', '100');
+        $animation->resetIterator();
+        foreach ($animation as $frame) {
+            $frame->setImageFormat('webp');
+            $frame->setImageCompressionQuality($quality);
+            $frame->setImagePage($frame->getImageWidth(), $frame->getImageHeight(), 0, 0);
+            $frame->setImageDispose(Imagick::DISPOSE_BACKGROUND);
+        }
+        $animation->resetIterator();
+        return $animation;
     }
 
     /**

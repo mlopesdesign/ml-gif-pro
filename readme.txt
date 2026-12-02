@@ -4,7 +4,7 @@ Tags: gif, animated gif, image, media, banner
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,15 @@ Recursos principais:
 * /wp-content/uploads/ com permissão de escrita
 
 == Changelog ==
+
+= 1.2.1 =
+* Novo: saída em WebP animado (padrão) — milhões de cores, transparência real e arquivo muito menor que o GIF (no teste: 42 KB contra 298 KB, com mais nitidez).
+* Novo: seletor "Formato de saída" no editor (WebP animado ou GIF); a Qualidade (1–100) controla o WebP.
+* WebP gravado por frame via GD (respeita a qualidade) e montado no contêiner animado; sem GD com WebP usa o gravador do Imagick; sem suporte a WebP algum, gera GIF e avisa.
+* Diagnóstico mostra se o servidor suporta WebP animado.
+* Qualidade do GIF: imagens processadas em cor real e paleta própria de 256 cores por frame com pontilhado (dithering) — fim das manchas e faixas de cor.
+* Correção: o GIF não sai mais com frames duplicados ou chapados (cor única).
+* Correção: modo "contain" com margem e fundo transparente deixava de gerar; agora gera e a transparência é preservada.
 
 = 1.2.0 =
 * Licença pelo site tools.mlopesdesign.com.br (ML License Hub). O endereço antigo de validação (hub.mlopesdesign.com.br) não é mais consultado.

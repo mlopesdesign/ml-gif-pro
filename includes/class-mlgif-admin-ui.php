@@ -117,6 +117,7 @@ final class MLGIF_Admin_UI {
                             ?>
                             <li><?php echo $imagick_ok ? '✅' : '❌'; ?> PHP Imagick <?php echo $imagick_ok ? 'habilitado' : '<strong>NÃO disponível</strong>'; ?><?php if ($imagick_ver) echo ' — <small>' . esc_html(substr($imagick_ver, 0, 60)) . '</small>'; ?></li>
                             <li><?php echo (!empty($imagick_formats)) ? '✅' : '⚠'; ?> Suporte GIF no Imagick: <?php echo !empty($imagick_formats) ? 'OK' : '<strong>NÃO detectado</strong>'; ?></li>
+                            <li><?php echo MLGIF_Helpers::webp_available() ? '✅' : '⚠'; ?> Suporte WebP animado no Imagick: <?php echo MLGIF_Helpers::webp_available() ? 'OK' : '<strong>NÃO detectado</strong> (será gerado GIF)'; ?></li>
                             <li><?php echo $writable ? '✅' : '❌'; ?> /wp-content/uploads/ <?php echo $writable ? 'com escrita' : '<strong>SEM permissão de escrita</strong>'; ?></li>
                             <li>✅ WordPress <?php echo esc_html(get_bloginfo('version')); ?></li>
                             <li>✅ PHP <?php echo esc_html(PHP_VERSION); ?></li>
@@ -419,6 +420,7 @@ final class MLGIF_Admin_UI {
             'loop_infinite'  => (($global_settings['default_loop_mode'] ?? 'infinite') !== 'fixed'),
             'loop_count'     => (int) ($global_settings['default_loop_count'] ?? 3),
             'optimize_level' => $default_optimize,
+            'output_format'  => 'webp',
         ];
         $settings       = is_array($project_settings) ? wp_parse_args($project_settings, $default_settings) : $default_settings;
         $output_url     = (string) ($project['output_url'] ?? '');
@@ -441,6 +443,7 @@ final class MLGIF_Admin_UI {
         $transition     = (string) ($settings['transition'] ?? 'none');
         $quality        = (int) ($settings['quality'] ?? 85);
         $optimize_level = max(1, min(3, (int) ($settings['optimize_level'] ?? 1)));
+        $output_format  = (($settings['output_format'] ?? 'webp') === 'gif') ? 'gif' : 'webp';
         $images_json    = wp_json_encode(is_array($images) ? array_map('intval', $images) : []);
 
         // Limites de dimensão e trava de proporção
@@ -484,9 +487,9 @@ final class MLGIF_Admin_UI {
                     <img src="<?php echo esc_url($output_url); ?>" alt="GIF Gerado" class="mlgif-preview-img">
                 </div>
                 <div class="mlgif-result-meta">
-                    <h3>GIF Gerado com sucesso!</h3>
+                    <h3><?php echo preg_match('/\.webp$/i', $output_url) ? 'WebP animado' : 'GIF'; ?> gerado com sucesso!</h3>
                     <div class="mlpb-field">
-                        <label>URL do GIF (copie e cole em qualquer campo de imagem)</label>
+                        <label>URL da animação (copie e cole em qualquer campo de imagem)</label>
                         <div class="mlgif-url-row">
                             <input type="text" id="mlgif-output-url-field" value="<?php echo esc_url($output_url); ?>" readonly class="mlgif-url-input">
                             <button type="button" class="button button-primary mlpb-action-button" onclick="mlgifCopyUrl('<?php echo esc_js($output_url); ?>')">Copiar URL</button>
@@ -496,8 +499,12 @@ final class MLGIF_Admin_UI {
                     <?php if ($gif_size_str) : ?>
                     <div class="mlgif-optimize-badge">
                         <span class="mlgif-opt-size">💾 <?php echo esc_html($gif_size_str); ?></span>
+                        <?php if (preg_match('/\.webp$/i', $output_url)) : ?>
+                        <span class="mlgif-opt-level">🎨 WebP animado — cores reais</span>
+                        <?php else : ?>
                         <span class="mlgif-opt-level">🎨 <?php echo esc_html($opt_labels[$opt_level_saved] ?? 'Nível ' . $opt_level_saved); ?></span>
                         <span class="mlgif-opt-colors">🎭 <?php echo esc_html($opt_colors_saved); ?> cores</span>
+                        <?php endif; ?>
                     </div>
                     <?php endif; ?>
                     <div class="mlpb-note">Shortcode: <code>[ml_gif_pro id="<?php echo esc_html($id); ?>"]</code></div>
@@ -548,7 +555,7 @@ final class MLGIF_Admin_UI {
                             <input type="number" id="mlgif-duration" value="<?php echo esc_attr($frame_duration); ?>" min="1" max="500">
                         </div>
                         <div class="mlpb-field">
-                            <label for="mlgif-quality">Qualidade (1–100)</label>
+                            <label for="mlgif-quality">Qualidade WebP (1–100)</label>
                             <input type="number" id="mlgif-quality" value="<?php echo esc_attr($quality); ?>" min="1" max="100">
                         </div>
                         <div class="mlpb-field">
@@ -596,18 +603,27 @@ final class MLGIF_Admin_UI {
                             <p class="mlpb-muted" style="margin:4px 0 0;font-size:12px;">Espaço em pixels entre a imagem e as bordas do GIF. Default: 0 (sem margens).</p>
                         </div>
 
+                        <!-- FORMATO -->
+                        <div class="mlpb-field" style="grid-column:1/-1;">
+                            <label for="mlgif-output-format">Formato de saída</label>
+                            <select id="mlgif-output-format">
+                                <option value="webp" <?php selected($output_format, 'webp'); ?>>WebP animado — nítido como foto e mais leve (recomendado)</option>
+                                <option value="gif" <?php selected($output_format, 'gif'); ?>>GIF animado — compatibilidade máxima (até 256 cores por imagem)</option>
+                            </select>
+                            <p class="mlpb-muted" style="margin:6px 0 0;font-size:12px;">WebP usa o campo <strong>Qualidade</strong> (85 a 92 recomendado). GIF usa a <strong>Otimização de tamanho</strong> abaixo.</p>
+                        </div>
+
                         <!-- OPTIMIZER -->
                         <div class="mlpb-field" style="grid-column:1/-1;">
-                            <label for="mlgif-optimize-level">Otimização de tamanho</label>
+                            <label for="mlgif-optimize-level">Otimização de tamanho (GIF)</label>
                             <select id="mlgif-optimize-level">
                                 <?php foreach (MLGIF_Optimizer::level_labels() as $val => $label) : ?>
                                     <option value="<?php echo esc_attr($val); ?>" <?php selected($optimize_level, (int) $val); ?>><?php echo esc_html($label); ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <p class="mlpb-muted" style="margin:6px 0 0;font-size:12px;">
-                                <strong>Básica:</strong> 256 cores, sem perdas visíveis.
-                                <strong>Moderada:</strong> 128 cores, −20 a −40% de tamanho.
-                                <strong>Agressiva:</strong> 64 cores + dithering, −40 a −70% (recomendado para banners web).
+                                Todos os níveis usam paleta própria por imagem com pontilhado (dithering).
+                                Menos cores = arquivo menor e menos detalhe.
                             </p>
                         </div>
                     </div>
@@ -902,7 +918,8 @@ final class MLGIF_Admin_UI {
                     loop_count:     parseInt(document.getElementById('mlgif-loop-count').value, 10) || 3,
                     optimize_level: parseInt(document.getElementById('mlgif-optimize-level').value, 10) || 1,
                     bg_color:       bgColorEl ? bgColorEl.value.trim() : '',
-                    margin:         marginEl  ? (parseInt(marginEl.value, 10) || 0) : 0
+                    margin:         marginEl  ? (parseInt(marginEl.value, 10) || 0) : 0,
+                    output_format:  (document.getElementById('mlgif-output-format') || {}).value === 'gif' ? 'gif' : 'webp'
                 };
             }
 
@@ -930,7 +947,8 @@ final class MLGIF_Admin_UI {
 
             function renderGeneratedPanel(pid, gifUrl, size, optLevel, optColors){
                 var p        = ensureResultPanel();
-                var optLabel = OPT_LABELS[optLevel] || ('Nível ' + optLevel);
+                var isWebp   = /\.webp$/i.test(gifUrl);
+                var optLabel = isWebp ? 'WebP animado — cores reais' : (OPT_LABELS[optLevel] || ('Nível ' + optLevel));
                 var badge    = size
                     ? '<div class="mlgif-optimize-badge">'
                       + '<span class="mlgif-opt-size">💾 ' + size + '</span>'
@@ -942,8 +960,8 @@ final class MLGIF_Admin_UI {
                 var cacheBuster = gifUrl + '?t=' + Date.now();
                 p.innerHTML = '<div class="mlgif-result-preview"><img src="' + cacheBuster + '" alt="GIF Gerado" class="mlgif-preview-img"></div>'
                     + '<div class="mlgif-result-meta">'
-                    + '<h3>✅ GIF gerado com sucesso!' + (size ? ' (' + size + ')' : '') + '</h3>'
-                    + '<div class="mlpb-field"><label>URL do GIF</label>'
+                    + '<h3>✅ ' + (/\.webp$/i.test(gifUrl) ? 'WebP animado' : 'GIF') + ' gerado com sucesso!' + (size ? ' (' + size + ')' : '') + '</h3>'
+                    + '<div class="mlpb-field"><label>URL da animação</label>'
                     + '<div class="mlgif-url-row">'
                     + '<input type="text" value="' + gifUrl + '" readonly class="mlgif-url-input" id="mlgif-output-url-field">'
                     + '<button type="button" class="button button-primary mlpb-action-button" onclick="mlgifCopyUrl(\'' + gifUrl + '\')">Copiar URL</button>'
@@ -982,7 +1000,7 @@ final class MLGIF_Admin_UI {
 
                         if(st === 'generated' && data.data.url){
                             renderGeneratedPanel(pid, data.data.url, data.data.size || '', data.data.optimize_level || 1, data.data.optimize_colors || 0);
-                            showToast('GIF gerado! URL copiável acima.', 'success');
+                            showToast('Animação gerada! URL copiável acima.', 'success');
                             return; // PARA o poll
                         }
 
@@ -1098,7 +1116,7 @@ final class MLGIF_Admin_UI {
                         // Fluxo padrão: geração síncrona — servidor retorna URL diretamente
                         if(data.data && data.data.url){
                             renderGeneratedPanel(pid, data.data.url, data.data.size || '', data.data.optimize_level || 1, data.data.optimize_colors || 0);
-                            showToast('GIF gerado com sucesso!', 'success');
+                            showToast('Animação gerada com sucesso!', 'success');
                             return;
                         }
 
