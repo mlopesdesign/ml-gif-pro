@@ -11,6 +11,8 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 delete_transient('mlgif_updater_release_cache');
+// Marcador da conferência da tabela (a tabela e os projetos ficam).
+delete_option('mlgif_db_version');
 // Atualizador ML Comum (modelo): transients e opção de site do plugin.
 delete_site_transient('ml_atu_ml_gif_pro');
 delete_site_transient('ml_atu_ml_gif_pro_falha');

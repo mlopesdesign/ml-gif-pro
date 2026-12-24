@@ -316,7 +316,13 @@ final class MLGIF_Engine {
         // FIX: setar status 'generated' no DB ANTES de registrar na Media Library.
         // O poll do JS detecta 'generated' imediatamente.
         // wp_generate_attachment_metadata pode ser lento — não deve bloquear o status.
-        MLGIF_DB::update_output($project_id, $out_path, $out_url, 0);
+        // Se o banco recusar (tabela antiga), conserta as colunas e tenta de novo
+        if (!MLGIF_DB::update_output($project_id, $out_path, $out_url, 0)) {
+            MLGIF_DB::create_table();
+            if (!MLGIF_DB::update_output($project_id, $out_path, $out_url, 0)) {
+                return ['success' => false, 'error' => 'O GIF foi gerado, mas o banco de dados do site recusou gravar o projeto.'];
+            }
+        }
 
         // Registrar na Media Library — envolvido em try/catch
         // wp_generate_attachment_metadata pode estourar memória em GIFs grandes

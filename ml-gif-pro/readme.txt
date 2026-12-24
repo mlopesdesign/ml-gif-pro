@@ -45,7 +45,9 @@ Recursos principais:
 
 = 1.2.2 =
 * Antes de gerar, o plugin mede a memória do servidor; se o GIF não couber, avisa para reduzir o tamanho ou a quantidade de fotos, e o GIF anterior continua no ar.
+* Geração demorada: o aviso agora diz que o GIF continua sendo gerado no servidor, em vez de dizer que parou.
 * Projeto não fica mais preso em "gerando": se o servidor interromper a geração, ele passa para "erro" com a explicação.
+* Correção importante: em sites que começaram numa versão 1.0.x, o GIF era gerado mas o projeto ficava em "gerando" sem a URL (faltava uma coluna na tabela). A tabela agora é completada sozinha.
 * O GIF anterior só é apagado depois que o novo está pronto.
 * Licença: falha passageira do servidor de licenças não derruba mais a licença. Quem já tem licença ou teste não precisa fazer nada.
 * Atualização automática com caminho reserva quando o GitHub recusa a consulta.

@@ -1071,13 +1071,19 @@ final class MLGIF_Admin_UI {
                 }
 
                 fetch(ajaxUrl, { method:'POST', body:fd, credentials:'same-origin' })
-                    .then(function(r){ return r.text(); })
-                    .then(function(raw){
+                    .then(function(r){ var httpStatus = r.status; return r.text().then(function(raw){ return { status: httpStatus, raw: raw }; }); })
+                    .then(function(res){
+                        var raw = res.raw;
                         var ov = document.getElementById('mlgif-generating-overlay');
                         if(ov) ov.style.display = 'none';
 
                         var data;
                         try { data = JSON.parse(raw); } catch(e){
+                            if(generate && res.status === 504){
+                                // O servidor cortou a espera, mas o PHP continua gerando: não é falha
+                                showToast('O GIF está demorando mais que o tempo de espera do servidor. Não gere de novo: aguarde alguns minutos e confira em Projetos GIF.', 'info');
+                                return;
+                            }
                             var btn2 = document.getElementById('mlgif-save-generate-btn');
                             if(btn2){ btn2.disabled = false; }
                             showToast(generate ? 'A geração parou no servidor antes de terminar. Reduza o tamanho ou a quantidade de fotos e tente de novo.' : 'Resposta inválida do servidor. Verifique os registros do PHP.', 'error');

@@ -19,8 +19,11 @@ final class MLGIF_DB {
         self::$table_checked = true;
         global $wpdb;
         $table = self::table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+        // Atualizar o plugin não dispara a ativação: a tabela é conferida uma vez a cada versão
+        if (get_option('mlgif_db_version') !== MLGIF_VERSION
+            || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
             self::create_table();
+            update_option('mlgif_db_version', MLGIF_VERSION);
         }
     }
 
@@ -48,14 +51,28 @@ final class MLGIF_DB {
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta($sql);
 
-        // Adicionar colunas se a tabela já existia sem elas (upgrade silencioso)
+        // Tabela criada por versão antiga não tem todas as colunas (dbDelta não as acrescenta com
+        // "IF NOT EXISTS"). Sem attachment_id, o GIF era gerado e o projeto ficava em "gerando".
+        $needed = [
+            'images'          => 'longtext NULL',
+            'settings_json'   => 'longtext NULL',
+            'output_path'     => "varchar(500) NOT NULL DEFAULT ''",
+            'output_url'      => "varchar(500) NOT NULL DEFAULT ''",
+            'attachment_id'   => 'bigint(20) unsigned NOT NULL DEFAULT 0',
+            'status'          => "varchar(32) NOT NULL DEFAULT 'draft'",
+            'error_message'   => 'text NULL',
+            'optimize_level'  => 'tinyint(1) unsigned NOT NULL DEFAULT 1',
+            'optimize_colors' => 'smallint(4) unsigned NOT NULL DEFAULT 256',
+            'created_at'      => 'datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
+            'updated_at'      => 'datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
+            'generated_at'    => 'datetime DEFAULT NULL',
+        ];
         $cols = $wpdb->get_col("SHOW COLUMNS FROM {$table}");
-        if (is_array($cols)) {
-            if (!in_array('optimize_level', $cols, true)) {
-                $wpdb->query("ALTER TABLE {$table} ADD COLUMN optimize_level tinyint(1) unsigned NOT NULL DEFAULT 1");
-            }
-            if (!in_array('optimize_colors', $cols, true)) {
-                $wpdb->query("ALTER TABLE {$table} ADD COLUMN optimize_colors smallint(4) unsigned NOT NULL DEFAULT 256");
+        if (is_array($cols) && $cols) {
+            foreach ($needed as $column => $definition) {
+                if (!in_array($column, $cols, true)) {
+                    $wpdb->query("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
+                }
             }
         }
     }
@@ -143,10 +160,10 @@ final class MLGIF_DB {
         );
     }
 
-    public static function update_output(int $id, string $path, string $url, int $attachment_id = 0): void {
+    public static function update_output(int $id, string $path, string $url, int $attachment_id = 0): bool {
         global $wpdb;
         $table = self::table();
-        $wpdb->update(
+        return false !== $wpdb->update(
             $table,
             [
                 'output_path'    => $path,
