@@ -71,7 +71,7 @@ final class MLGIF_Plugin {
     public function handle_save_settings(): void {
         MLGIF_License::guard_write();
         if (!current_user_can('manage_options')) {
-            wp_die(esc_html__('Unauthorized.', 'ml-gif-pro'));
+            wp_die(esc_html__('Sem permissão.', 'ml-gif-pro'));
         }
         check_admin_referer('mlgif_save_settings');
         $raw      = isset($_POST['mlgif_settings']) ? wp_unslash($_POST['mlgif_settings']) : [];
@@ -82,7 +82,7 @@ final class MLGIF_Plugin {
 
     public function ajax_save_project(): void {
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['error' => 'Unauthorized.']);
+            wp_send_json_error(['error' => 'Sem permissão.']);
         }
         if (!check_ajax_referer('mlgif_ajax', 'nonce', false)) {
             wp_send_json_error(['error' => 'Nonce inválido.']);
@@ -128,7 +128,7 @@ final class MLGIF_Plugin {
 
     public function ajax_generate(): void {
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['error' => 'Unauthorized.']);
+            wp_send_json_error(['error' => 'Sem permissão.']);
         }
         if (!check_ajax_referer('mlgif_ajax', 'nonce', false)) {
             wp_send_json_error(['error' => 'Nonce inválido.']);
@@ -176,7 +176,11 @@ final class MLGIF_Plugin {
 
         // Limites para geração
         @set_time_limit(600);
-        @ini_set('memory_limit', '768M');
+        $mem = MLGIF_Helpers::prepare_memory(256);
+        if (!$mem['ok']) {
+            MLGIF_DB::update_error($project_id, (string) $mem['message']);
+            wp_send_json_error(['error' => $mem['message'], 'project_id' => $project_id]);
+        }
 
         // Geração síncrona — responde com URL após concluir.
         // send_json_and_continue removido: depende de fastcgi_finish_request
@@ -211,7 +215,7 @@ final class MLGIF_Plugin {
     }
     public function ajax_project_status(): void {
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['error' => 'Unauthorized.']);
+            wp_send_json_error(['error' => 'Sem permissão.']);
         }
         if (!check_ajax_referer('mlgif_ajax', 'nonce', false)) {
             wp_send_json_error(['error' => 'Nonce inválido.']);
@@ -246,7 +250,7 @@ final class MLGIF_Plugin {
 
     public function ajax_delete_project(): void {
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['error' => 'Unauthorized.']);
+            wp_send_json_error(['error' => 'Sem permissão.']);
         }
         if (!check_ajax_referer('mlgif_ajax', 'nonce', false)) {
             wp_send_json_error(['error' => 'Nonce inválido.']);
@@ -262,7 +266,7 @@ final class MLGIF_Plugin {
 
     public function ajax_get_image_data(): void {
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['error' => 'Unauthorized.']);
+            wp_send_json_error(['error' => 'Sem permissão.']);
         }
         if (!check_ajax_referer('mlgif_ajax', 'nonce', false)) {
             wp_send_json_error(['error' => 'Nonce inválido.']);
@@ -316,6 +320,9 @@ final class MLGIF_Plugin {
         }
         check_admin_referer('mlgif_flush_updater');
         delete_transient('mlgif_updater_release_cache');
+        $chaves = ML_Comum_Atualizador::chaves('ml-gif-pro');
+        delete_site_transient($chaves['transient']);
+        delete_site_transient($chaves['falha']);
         $this->redirect_with_toast('settings', 'Cache do updater limpo. Verificando GitHub...', 'success');
     }
 

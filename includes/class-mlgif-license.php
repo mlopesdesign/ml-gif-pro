@@ -3,7 +3,7 @@
  * Licença do ML Gif Pro.
  *
  * 1.2.0: a licença passa a ser emitida e conferida pelo site tools.mlopesdesign.com.br
- * (módulo ML License Hub, cliente ML_License_Client_V2). O endpoint antigo
+ * (módulo ML License Hub, cliente ML_Comum_Licenca). O endpoint antigo
  * (hub.mlopesdesign.com.br/wp-json/ml-license/v1/validate) não é mais consultado.
  * Regras do padrão ML: 1 licença = 1 site (o Pacote Agência vale em vários sites);
  * teste grátis de 30 dias por site; sem teste/licença válidos, o painel fica só para
@@ -23,7 +23,6 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-require_once __DIR__ . '/class-ml-license-client.php';
 
 final class MLGIF_License {
     const API_BASE    = 'https://tools.mlopesdesign.com.br/wp-json/mllh/v1';
@@ -33,15 +32,15 @@ final class MLGIF_License {
     const ACCOUNT_URL = 'https://tools.mlopesdesign.com.br/minha-conta/';
     const AUTO_TRIAL  = 'mlgif_auto_trial_tried';
 
-    /** @var ML_License_Client_V2|null */
+    /** @var ML_Comum_Licenca|null */
     private static $client = null;
 
     /** @var bool|null Resultado guardado durante a requisição (zera quando a licença muda). */
     private static $locked = null;
 
-    public static function client(): ML_License_Client_V2 {
+    public static function client(): ML_Comum_Licenca {
         if (null === self::$client) {
-            self::$client = new ML_License_Client_V2([
+            self::$client = new ML_Comum_Licenca([
                 'api_base'   => self::API_BASE,
                 'product'    => self::PRODUCT_ID,
                 'public_key' => self::PUBLIC_KEY,

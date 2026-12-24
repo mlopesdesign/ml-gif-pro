@@ -5,7 +5,7 @@
  * Description: Gerador profissional de GIF animado físico a partir de imagens da Media Library. Salva o arquivo .gif real em /wp-content/uploads/ para uso direto em banners, carrosséis e campos de URL.
  * Version: 1.2.1
  * Requires at least: 6.0
- * Requires PHP: 8.1
+ * Requires PHP: 8.0
  * Author: Marcio Lopes
  * Author URI: https://mlopesdesign.com.br
  * License: GPL2+
@@ -23,6 +23,7 @@ define('MLGIF_DIR', plugin_dir_path(__FILE__));
 define('MLGIF_URL', plugin_dir_url(__FILE__));
 define('MLGIF_OPTION_KEY', 'mlgif_settings');
 
+require_once __DIR__ . '/includes/ml-comum/carregar.php';
 require_once MLGIF_DIR . 'includes/class-mlgif-helpers.php';
 require_once MLGIF_DIR . 'includes/class-mlgif-license.php';
 MLGIF_License::boot();
@@ -33,7 +34,6 @@ require_once MLGIF_DIR . 'includes/class-mlgif-webp.php';
 require_once MLGIF_DIR . 'includes/class-mlgif-engine.php';
 require_once MLGIF_DIR . 'includes/class-mlgif-admin-ui.php';
 require_once MLGIF_DIR . 'includes/class-mlgif-plugin.php';
-require_once MLGIF_DIR . 'includes/class-mlgif-updater.php';
 
 function mlgif_run_plugin(): void {
     static $instance = null;
@@ -43,9 +43,10 @@ function mlgif_run_plugin(): void {
 }
 mlgif_run_plugin();
 
-// Auto-updater via GitHub Releases
-$mlgif_updater = new MLGIF_Updater(__FILE__, MLGIF_Plugin::get_version());
-$mlgif_updater->init();
+// Atualizador pelo GitHub (modelo ML Comum): caminho reserva e cache.
+if ( is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+    new ML_Comum_Atualizador( __FILE__, array( 'testado' => '7.2' ) );
+}
 
 register_activation_hook(__FILE__, function () {
     if (function_exists('opcache_reset')) {

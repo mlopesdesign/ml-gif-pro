@@ -11,6 +11,10 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 delete_transient('mlgif_updater_release_cache');
+// Atualizador ML Comum (modelo): transients e opção de site do plugin.
+delete_site_transient('ml_atu_ml_gif_pro');
+delete_site_transient('ml_atu_ml_gif_pro_falha');
+delete_site_option('ml_atu_ml_gif_pro_ultima');
 
 // 1.2.0: licença pelo site tools — a licença local fica (reinstalar recupera); só a
 // renovação diária é desagendada.

@@ -195,13 +195,16 @@ final class MLGIF_Admin_UI {
 
                 <!-- GitHub Updater Diagnostics -->
                 <div class="mlpb-card" style="margin-top:18px;">
-                    <div class="mlpb-card-header"><div><h2>🔄 GitHub Auto-Updater</h2><p class="mlpb-muted">Status do mecanismo de atualização automática via GitHub Releases.</p></div></div>
+                    <div class="mlpb-card-header"><div><h2>🔄 Atualizador automático</h2><p class="mlpb-muted">Status do mecanismo de atualização automática via GitHub Releases.</p></div></div>
                     <?php
                     $gh_repo      = 'mlopesdesign/ml-gif-pro-releases';
                     $gh_url       = 'https://github.com/' . $gh_repo;
-                    $cache_key    = 'mlgif_updater_release_cache';
-                    $cached       = get_transient($cache_key);
-                    $latest_tag   = $cached ? ltrim((string)($cached['tag_name'] ?? ''), 'v') : '—';
+                    $chaves       = class_exists('ML_Comum_Atualizador') ? ML_Comum_Atualizador::chaves('ml-gif-pro') : null;
+                    $cached       = $chaves ? get_site_transient($chaves['transient']) : null;
+                    if (!is_array($cached) || empty($cached['versao'])) {
+                        $cached = $chaves ? get_site_option($chaves['option']) : null;
+                    }
+                    $latest_tag   = (is_array($cached) && !empty($cached['versao'])) ? ltrim((string)$cached['versao'], 'v') : '—';
                     $token_set    = defined('MLMD_GITHUB_TOKEN_ML_GIF_PRO') && MLMD_GITHUB_TOKEN_ML_GIF_PRO !== '';
                     $token_filter = (string) apply_filters('mlmd_github_token_ml_gif_pro', '');
                     $has_token    = $token_set || $token_filter !== '';
@@ -210,7 +213,7 @@ final class MLGIF_Admin_UI {
                     <ul class="mlpb-list">
                         <li><strong>Repositório:</strong> <a href="<?php echo esc_url($gh_url); ?>" target="_blank" rel="noopener"><?php echo esc_html($gh_repo); ?></a></li>
                         <li><strong>Versão instalada:</strong> <?php echo esc_html(MLGIF_VERSION); ?></li>
-                        <li><strong>Última release detectada:</strong> <?php echo esc_html($latest_tag); ?><?php if ($update_avail) echo ' <span style="color:#d92d20;font-weight:700;">⬆ Update disponível!</span>'; ?></li>
+                        <li><strong>Última release detectada:</strong> <?php echo esc_html($latest_tag); ?><?php if ($update_avail) echo ' <span style="color:#E8711A;font-weight:700;">⬆ Update disponível!</span>'; ?></li>
                         <li><strong>Cache da API:</strong> <?php echo $cached ? '✅ Ativo (12h)' : '⏳ Não consultado ainda'; ?></li>
                         <li><strong>Token configurado:</strong> <?php echo $has_token ? '✅ Sim' : '— Não (repositório público não precisa)'; ?></li>
                         <li><strong>Constante para token privado:</strong> <code>MLMD_GITHUB_TOKEN_ML_GIF_PRO</code> no wp-config.php</li>
@@ -219,7 +222,7 @@ final class MLGIF_Admin_UI {
                         Updates aparecem automaticamente na tela <strong>Plugins → Atualizações</strong> do WordPress quando uma nova release for publicada no GitHub com um ZIP nomeado <code>ml-gif-pro-vX_X_X_X.zip</code>.
                     </div>
                     <?php if ($update_avail) : ?>
-                    <div class="mlgif-alert" style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e;margin-top:12px;padding:12px 14px;border-radius:10px;">
+                    <div class="mlgif-alert" style="background:#F2F2F2;border:1px solid #E8711A;color:#1F1F1F;margin-top:12px;padding:12px 14px;border-radius:10px;">
                         ⬆ Nova versão <strong><?php echo esc_html($latest_tag); ?></strong> disponível. Vá em <a href="<?php echo esc_url(admin_url('plugins.php')); ?>">Plugins</a> para atualizar.
                     </div>
                     <?php endif; ?>
@@ -313,7 +316,7 @@ final class MLGIF_Admin_UI {
                     <li><strong>Pacote Agência:</strong> uma chave para todos os plugins ML em 5, 10 ou 50 sites.</li>
                     <li><strong>Sem licença:</strong> os GIFs já publicados continuam funcionando no site e nada é apagado. Só o painel fica bloqueado para criar, editar, gerar e apagar.</li>
                 </ul>
-                <div class="mlpb-note">A licença é conferida uma vez por dia. Sem internet, o site continua liberado por até 7 dias.</div>
+                <div class="mlpb-note">A licença é conferida uma vez por dia. Se o servidor de licenças estiver fora do ar, o site continua liberado.</div>
             </article>
         </div>
         <?php
@@ -818,7 +821,7 @@ final class MLGIF_Admin_UI {
                         + '<button type="button" class="mlgif-frame-remove" data-id="' + id + '">×</button>'
                         + (thumb
                             ? '<img src="' + thumb + '" class="mlgif-frame-thumb" alt="Frame ' + (idx + 1) + '">'
-                            : '<div class="mlgif-frame-thumb" style="background:#eef4f6;display:flex;align-items:center;justify-content:center;color:#52606d;font-size:11px;">sem thumb</div>')
+                            : '<div class="mlgif-frame-thumb" style="background:#F2F2F2;display:flex;align-items:center;justify-content:center;color:#2D2D2D;font-size:11px;">sem thumb</div>')
                         + '<span class="mlgif-frame-label">' + (idx + 1) + '. ' + (info.title || 'ID ' + id) + '</span>';
                     list.appendChild(div);
                 });

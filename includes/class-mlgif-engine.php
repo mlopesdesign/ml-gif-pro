@@ -419,7 +419,7 @@ final class MLGIF_Engine {
         }
 
         // Proteger contra estouro de memória em GIFs grandes
-        @ini_set('memory_limit', '768M');
+        // Limite de memória já conferido em MLGIF_Helpers::prepare_memory() antes da geração.
         try {
             $metadata = wp_generate_attachment_metadata((int) $attachment_id, $out_path);
             if (is_array($metadata)) {
