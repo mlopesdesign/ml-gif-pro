@@ -4,7 +4,7 @@ Tags: gif, animated gif, image, media, banner
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,11 +37,20 @@ Recursos principais:
 == Requirements ==
 
 * PHP Imagick habilitado no servidor
-* PHP 8.1+
+* PHP 8.0+
 * WordPress 6.0+
 * /wp-content/uploads/ com permissão de escrita
 
 == Changelog ==
+
+= 1.2.2 =
+* Antes de gerar, o plugin mede a memória do servidor; se o GIF não couber, avisa para reduzir o tamanho ou a quantidade de fotos, e o GIF anterior continua no ar.
+* Projeto não fica mais preso em "gerando": se o servidor interromper a geração, ele passa para "erro" com a explicação.
+* O GIF anterior só é apagado depois que o novo está pronto.
+* Licença: falha passageira do servidor de licenças não derruba mais a licença. Quem já tem licença ou teste não precisa fazer nada.
+* Atualização automática com caminho reserva quando o GitHub recusa a consulta.
+* Painel novo nas cores da marca, com o logo em destaque, também no celular.
+* Textos em português com acento. Funciona a partir do PHP 8.0.
 
 = 1.2.1 =
 * Novo: saída em WebP animado (padrão) — milhões de cores, transparência real e arquivo muito menor que o GIF (no teste: 42 KB contra 298 KB, com mais nitidez).

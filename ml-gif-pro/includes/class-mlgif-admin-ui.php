@@ -8,7 +8,7 @@ final class MLGIF_Admin_UI {
     public function render(array $settings, array $license, string $active_tab, string $toast_message = '', string $toast_type = 'success'): void {
         // 1.2.0: a aba Licença fica sempre visível (licença pelo site tools.mlopesdesign.com.br).
         $tabs = [
-            'dashboard' => 'Dashboard',
+            'dashboard' => 'Painel',
             'projects'  => 'Projetos GIF',
             'settings'  => 'Configurações',
             'license'   => 'Licença',
@@ -24,14 +24,18 @@ final class MLGIF_Admin_UI {
         <div class="wrap mlpb-admin-wrap" data-toast-message="<?php echo esc_attr($toast_message); ?>" data-toast-type="<?php echo esc_attr($toast_type); ?>" data-mlgif-nonce="<?php echo esc_attr(wp_create_nonce('mlgif_ajax')); ?>">
             <div id="mlpb-toast-area" aria-live="polite" aria-atomic="true"></div>
 
+            <hr class="wp-header-end">
             <section class="mlpb-hero">
-                <div class="mlpb-hero-brand">
-                    <div class="mlpb-hero-mark"><img src="<?php echo esc_url(MLGIF_Helpers::logo_url()); ?>" alt="ML Lopes Design"></div>
-                    <div class="mlpb-hero-copy">
-                        <span class="mlpb-hero-eyebrow">ML Lopes Design · GIF Generator</span>
-                        <h1><?php echo esc_html($settings['plugin_title'] ?? 'ML Gif Pro'); ?></h1>
-                        <p class="mlpb-intro"><?php echo esc_html($settings['plugin_subtitle'] ?? 'Gerador profissional de GIF animado físico para WordPress'); ?></p>
+                <div class="mlgif-logo">
+                    <img class="mlgif-logo-symbol" src="<?php echo esc_url(MLGIF_Helpers::logo_url()); ?>" alt="">
+                    <div class="mlgif-logo-text">
+                        <h1 class="mlgif-logo-name"><?php echo esc_html($settings['plugin_title'] ?? 'ML Gif Pro'); ?></h1>
+                        <span class="mlgif-logo-sub">Gerador de GIF animado</span>
                     </div>
+                </div>
+                <div class="mlpb-hero-copy">
+                    <span class="mlpb-hero-eyebrow">ML Lopes Design</span>
+                    <p class="mlpb-intro"><?php echo esc_html($settings['plugin_subtitle'] ?? 'Gerador profissional de GIF animado físico para WordPress'); ?></p>
                 </div>
                 <div class="mlpb-hero-meta">
                     <span class="mlpb-version-badge">v<?php echo esc_html(MLGIF_VERSION); ?></span>
@@ -44,7 +48,7 @@ final class MLGIF_Admin_UI {
 
             <?php if (!$imagick_ok): ?>
             <div class="mlgif-alert mlgif-alert-error">
-                <strong>⚠ PHP Imagick não está disponível.</strong> A geração de GIF requer a extensão Imagick habilitada no servidor. Contate seu provedor de hospedagem para ativar a extensão <code>php-imagick</code>.
+                <strong><span class="dashicons dashicons-warning"></span> PHP Imagick não está disponível.</strong> A geração de GIF requer a extensão Imagick habilitada no servidor. Contate seu provedor de hospedagem para ativar a extensão <code>php-imagick</code>.
             </div>
             <?php endif; ?>
 
@@ -90,8 +94,8 @@ final class MLGIF_Admin_UI {
                         <div class="mlpb-card-header"><div><h2>Como usar o ML Gif Pro</h2><p class="mlpb-muted">Fluxo completo para gerar seu GIF físico.</p></div></div>
                         <ul class="mlpb-list">
                             <li><strong>1.</strong> Acesse a aba <strong>Projetos GIF</strong> e clique em <em>Novo Projeto</em>.</li>
-                            <li><strong>2.</strong> Dê um título ao projeto e selecione as imagens da Media Library.</li>
-                            <li><strong>3.</strong> Arraste para reordenar os frames conforme desejado.</li>
+                            <li><strong>2.</strong> Dê um título ao projeto e selecione as imagens da Biblioteca de Mídia.</li>
+                            <li><strong>3.</strong> Arraste para reordenar os quadros como quiser.</li>
                             <li><strong>4.</strong> Configure largura, altura, duração, transição, modo de ajuste e <strong>nível de otimização</strong>.</li>
                             <li><strong>5.</strong> Clique em <strong>Salvar e Gerar GIF</strong>.</li>
                             <li><strong>6.</strong> Copie a URL gerada e cole no campo de imagem do seu banner ou carrossel.</li>
@@ -115,19 +119,19 @@ final class MLGIF_Admin_UI {
                                 } catch (Exception $e) {}
                             }
                             ?>
-                            <li><?php echo $imagick_ok ? '✅' : '❌'; ?> PHP Imagick <?php echo $imagick_ok ? 'habilitado' : '<strong>NÃO disponível</strong>'; ?><?php if ($imagick_ver) echo ' — <small>' . esc_html(substr($imagick_ver, 0, 60)) . '</small>'; ?></li>
-                            <li><?php echo (!empty($imagick_formats)) ? '✅' : '⚠'; ?> Suporte GIF no Imagick: <?php echo !empty($imagick_formats) ? 'OK' : '<strong>NÃO detectado</strong>'; ?></li>
-                            <li><?php echo MLGIF_Helpers::webp_available() ? '✅' : '⚠'; ?> Suporte WebP animado no Imagick: <?php echo MLGIF_Helpers::webp_available() ? 'OK' : '<strong>NÃO detectado</strong> (será gerado GIF)'; ?></li>
-                            <li><?php echo $writable ? '✅' : '❌'; ?> /wp-content/uploads/ <?php echo $writable ? 'com escrita' : '<strong>SEM permissão de escrita</strong>'; ?></li>
-                            <li>✅ WordPress <?php echo esc_html(get_bloginfo('version')); ?></li>
-                            <li>✅ PHP <?php echo esc_html(PHP_VERSION); ?></li>
+                            <li><?php echo $imagick_ok ? '<span class="dashicons dashicons-yes"></span>' : '<span class="dashicons dashicons-no"></span>'; ?> PHP Imagick <?php echo $imagick_ok ? 'habilitado' : '<strong>NÃO disponível</strong>'; ?><?php if ($imagick_ver) echo ' — <small>' . esc_html(substr($imagick_ver, 0, 60)) . '</small>'; ?></li>
+                            <li><?php echo (!empty($imagick_formats)) ? '<span class="dashicons dashicons-yes"></span>' : '<span class="dashicons dashicons-warning"></span>'; ?> Suporte GIF no Imagick: <?php echo !empty($imagick_formats) ? 'OK' : '<strong>NÃO detectado</strong>'; ?></li>
+                            <li><?php echo MLGIF_Helpers::webp_available() ? '<span class="dashicons dashicons-yes"></span>' : '<span class="dashicons dashicons-warning"></span>'; ?> Suporte WebP animado no Imagick: <?php echo MLGIF_Helpers::webp_available() ? 'OK' : '<strong>NÃO detectado</strong> (será gerado GIF)'; ?></li>
+                            <li><?php echo $writable ? '<span class="dashicons dashicons-yes"></span>' : '<span class="dashicons dashicons-no"></span>'; ?> /wp-content/uploads/ <?php echo $writable ? 'com escrita' : '<strong>SEM permissão de escrita</strong>'; ?></li>
+                            <li><span class="dashicons dashicons-yes"></span> WordPress <?php echo esc_html(get_bloginfo('version')); ?></li>
+                            <li><span class="dashicons dashicons-yes"></span> PHP <?php echo esc_html(PHP_VERSION); ?></li>
                         </ul>
                         <?php
                         $error_projects = array_filter(MLGIF_DB::get_all_projects(), fn($p) => $p['status'] === 'error');
                         if (!empty($error_projects)) :
                         ?>
                         <div class="mlgif-alert mlgif-alert-error" style="margin-top:12px;">
-                            <strong>⚠ <?php echo count($error_projects); ?> projeto(s) com erro:</strong>
+                            <strong><span class="dashicons dashicons-warning"></span> <?php echo count($error_projects); ?> projeto(s) com erro:</strong>
                             <?php foreach ($error_projects as $ep) : ?>
                             <div style="margin-top:6px;font-size:12px;">
                                 <strong>#<?php echo (int)$ep['id']; ?> <?php echo esc_html($ep['title']); ?>:</strong>
@@ -158,12 +162,12 @@ final class MLGIF_Admin_UI {
                             <div class="mlpb-field"><label for="mlgif-menu-label">Rótulo do menu</label><input id="mlgif-menu-label" type="text" name="mlgif_settings[menu_label]" value="<?php echo esc_attr($settings['menu_label'] ?? ''); ?>"></div>
                             <div class="mlpb-field" style="grid-column:1/-1;"><label for="mlgif-plugin-subtitle">Subtítulo</label><input id="mlgif-plugin-subtitle" type="text" name="mlgif_settings[plugin_subtitle]" value="<?php echo esc_attr($settings['plugin_subtitle'] ?? ''); ?>"></div>
                             <div class="mlpb-field mlgif-field-highlight">
-                                <label for="mlgif-max-width">⚠ Largura máxima permitida (px)</label>
+                                <label for="mlgif-max-width">Largura máxima permitida (px)</label>
                                 <input id="mlgif-max-width" type="number" min="100" max="2000" name="mlgif_settings[max_width]" value="<?php echo esc_attr($settings['max_width'] ?? '1200'); ?>">
                                 <p class="mlpb-muted" style="margin:4px 0 0;font-size:12px;">Nenhum GIF pode ser gerado com largura acima deste valor. Padrão recomendado: 1200px.</p>
                             </div>
                             <div class="mlpb-field mlgif-field-highlight">
-                                <label for="mlgif-max-height">⚠ Altura máxima permitida (px)</label>
+                                <label for="mlgif-max-height">Altura máxima permitida (px)</label>
                                 <input id="mlgif-max-height" type="number" min="100" max="2000" name="mlgif_settings[max_height]" value="<?php echo esc_attr($settings['max_height'] ?? '800'); ?>">
                                 <p class="mlpb-muted" style="margin:4px 0 0;font-size:12px;">Nenhum GIF pode ser gerado com altura acima deste valor. Padrão recomendado: 800px.</p>
                             </div>
@@ -173,11 +177,11 @@ final class MLGIF_Admin_UI {
                             </div>
                             <div class="mlpb-field"><label for="mlgif-default-width">Largura padrão (px)</label><input id="mlgif-default-width" type="number" min="1" max="<?php echo esc_attr($settings['max_width'] ?? '1200'); ?>" name="mlgif_settings[default_width]" value="<?php echo esc_attr($settings['default_width'] ?? '800'); ?>"></div>
                             <div class="mlpb-field"><label for="mlgif-default-height">Altura padrão (px)</label><input id="mlgif-default-height" type="number" min="1" max="<?php echo esc_attr($settings['max_height'] ?? '800'); ?>" name="mlgif_settings[default_height]" value="<?php echo esc_attr($settings['default_height'] ?? '400'); ?>"></div>
-                            <div class="mlpb-field"><label for="mlgif-default-duration">Duração padrão do frame (cs)</label><input id="mlgif-default-duration" type="number" min="1" max="500" name="mlgif_settings[default_frame_duration]" value="<?php echo esc_attr($settings['default_frame_duration'] ?? '100'); ?>"></div>
+                            <div class="mlpb-field"><label for="mlgif-default-duration">Duração padrão do quadro (centésimos de segundo)</label><input id="mlgif-default-duration" type="number" min="1" max="500" name="mlgif_settings[default_frame_duration]" value="<?php echo esc_attr($settings['default_frame_duration'] ?? '100'); ?>"></div>
                             <div class="mlpb-field"><label for="mlgif-default-quality">Qualidade padrão (1–100)</label><input id="mlgif-default-quality" type="number" min="1" max="100" name="mlgif_settings[default_quality]" value="<?php echo esc_attr($settings['default_quality'] ?? '85'); ?>"></div>
-                            <div class="mlpb-field"><label for="mlgif-default-fit">Modo de ajuste padrão</label><select id="mlgif-default-fit" name="mlgif_settings[default_fit_mode]"><option value="cover" <?php selected(($settings['default_fit_mode'] ?? 'cover'), 'cover'); ?>>Cover (recortar para preencher)</option><option value="contain" <?php selected(($settings['default_fit_mode'] ?? 'cover'), 'contain'); ?>>Contain (encaixar com fundo)</option><option value="stretch" <?php selected(($settings['default_fit_mode'] ?? 'cover'), 'stretch'); ?>>Stretch (esticar)</option></select></div>
-                            <div class="mlpb-field"><label for="mlgif-default-transition">Transição padrão</label><select id="mlgif-default-transition" name="mlgif_settings[default_transition]"><option value="none" <?php selected(($settings['default_transition'] ?? 'none'), 'none'); ?>>Nenhuma</option><option value="fade" <?php selected(($settings['default_transition'] ?? 'none'), 'fade'); ?>>Fade (dissolve)</option><option value="slide" <?php selected(($settings['default_transition'] ?? 'none'), 'slide'); ?>>Slide (deslizar)</option><option value="zoom" <?php selected(($settings['default_transition'] ?? 'none'), 'zoom'); ?>>Zoom sutil</option></select></div>
-                            <div class="mlpb-field"><label for="mlgif-default-loop-mode">Loop padrão</label><select id="mlgif-default-loop-mode" name="mlgif_settings[default_loop_mode]"><option value="infinite" <?php selected(($settings['default_loop_mode'] ?? 'infinite'), 'infinite'); ?>>Infinito</option><option value="fixed" <?php selected(($settings['default_loop_mode'] ?? 'infinite'), 'fixed'); ?>>Quantidade fixa</option></select></div>
+                            <div class="mlpb-field"><label for="mlgif-default-fit">Modo de ajuste padrão</label><select id="mlgif-default-fit" name="mlgif_settings[default_fit_mode]"><option value="cover" <?php selected(($settings['default_fit_mode'] ?? 'cover'), 'cover'); ?>>Preencher (recorta as sobras)</option><option value="contain" <?php selected(($settings['default_fit_mode'] ?? 'cover'), 'contain'); ?>>Encaixar (com fundo)</option><option value="stretch" <?php selected(($settings['default_fit_mode'] ?? 'cover'), 'stretch'); ?>>Esticar</option></select></div>
+                            <div class="mlpb-field"><label for="mlgif-default-transition">Transição padrão</label><select id="mlgif-default-transition" name="mlgif_settings[default_transition]"><option value="none" <?php selected(($settings['default_transition'] ?? 'none'), 'none'); ?>>Nenhuma</option><option value="fade" <?php selected(($settings['default_transition'] ?? 'none'), 'fade'); ?>>Esmaecer</option><option value="slide" <?php selected(($settings['default_transition'] ?? 'none'), 'slide'); ?>>Deslizar</option><option value="zoom" <?php selected(($settings['default_transition'] ?? 'none'), 'zoom'); ?>>Zoom sutil</option></select></div>
+                            <div class="mlpb-field"><label for="mlgif-default-loop-mode">Repetição padrão</label><select id="mlgif-default-loop-mode" name="mlgif_settings[default_loop_mode]"><option value="infinite" <?php selected(($settings['default_loop_mode'] ?? 'infinite'), 'infinite'); ?>>Infinito</option><option value="fixed" <?php selected(($settings['default_loop_mode'] ?? 'infinite'), 'fixed'); ?>>Quantidade fixa</option></select></div>
                             <div class="mlpb-field"><label for="mlgif-default-loop-count">Repetições padrão</label><input id="mlgif-default-loop-count" type="number" min="1" max="999" name="mlgif_settings[default_loop_count]" value="<?php echo esc_attr($settings['default_loop_count'] ?? '3'); ?>"></div>
                             <div class="mlpb-field" style="grid-column:1/-1;">
                                 <label for="mlgif-default-optimize">Nível de otimização padrão</label>
@@ -195,7 +199,7 @@ final class MLGIF_Admin_UI {
 
                 <!-- GitHub Updater Diagnostics -->
                 <div class="mlpb-card" style="margin-top:18px;">
-                    <div class="mlpb-card-header"><div><h2>🔄 Atualizador automático</h2><p class="mlpb-muted">Status do mecanismo de atualização automática via GitHub Releases.</p></div></div>
+                    <div class="mlpb-card-header"><div><h2>Atualizador automático</h2><p class="mlpb-muted">Situação da atualização automática pelas versões publicadas no GitHub.</p></div></div>
                     <?php
                     $gh_repo      = 'mlopesdesign/ml-gif-pro-releases';
                     $gh_url       = 'https://github.com/' . $gh_repo;
@@ -213,21 +217,21 @@ final class MLGIF_Admin_UI {
                     <ul class="mlpb-list">
                         <li><strong>Repositório:</strong> <a href="<?php echo esc_url($gh_url); ?>" target="_blank" rel="noopener"><?php echo esc_html($gh_repo); ?></a></li>
                         <li><strong>Versão instalada:</strong> <?php echo esc_html(MLGIF_VERSION); ?></li>
-                        <li><strong>Última release detectada:</strong> <?php echo esc_html($latest_tag); ?><?php if ($update_avail) echo ' <span style="color:#E8711A;font-weight:700;">⬆ Update disponível!</span>'; ?></li>
-                        <li><strong>Cache da API:</strong> <?php echo $cached ? '✅ Ativo (12h)' : '⏳ Não consultado ainda'; ?></li>
-                        <li><strong>Token configurado:</strong> <?php echo $has_token ? '✅ Sim' : '— Não (repositório público não precisa)'; ?></li>
-                        <li><strong>Constante para token privado:</strong> <code>MLMD_GITHUB_TOKEN_ML_GIF_PRO</code> no wp-config.php</li>
+                        <li><strong>Última versão publicada:</strong> <?php echo esc_html($latest_tag); ?><?php if ($update_avail) echo ' <span style="color:#E8711A;font-weight:700;">Atualização disponível!</span>'; ?></li>
+                        <li><strong>Última consulta guardada:</strong> <?php echo $cached ? 'Sim (vale por 6 horas)' : 'Ainda não consultado'; ?></li>
+                        <li><strong>Chave de acesso (token):</strong> <?php echo $has_token ? 'Sim' : 'Não (repositório público não precisa)'; ?></li>
+                        <li><strong>Constante para repositório privado:</strong> <code>MLMD_GITHUB_TOKEN_ML_GIF_PRO</code> no wp-config.php</li>
                     </ul>
                     <div class="mlpb-note">
-                        Updates aparecem automaticamente na tela <strong>Plugins → Atualizações</strong> do WordPress quando uma nova release for publicada no GitHub com um ZIP nomeado <code>ml-gif-pro-vX_X_X_X.zip</code>.
+                        As atualizações aparecem sozinhas em <strong>Painel → Atualizações</strong> do WordPress quando uma versão nova é publicada no GitHub com o arquivo <code>ml-gif-pro-vX.Y.Z.zip</code>.
                     </div>
                     <?php if ($update_avail) : ?>
-                    <div class="mlgif-alert" style="background:#F2F2F2;border:1px solid #E8711A;color:#1F1F1F;margin-top:12px;padding:12px 14px;border-radius:10px;">
-                        ⬆ Nova versão <strong><?php echo esc_html($latest_tag); ?></strong> disponível. Vá em <a href="<?php echo esc_url(admin_url('plugins.php')); ?>">Plugins</a> para atualizar.
+                    <div class="mlgif-alert" style="margin-top:12px;">
+                        Nova versão <strong><?php echo esc_html($latest_tag); ?></strong> disponível. Vá em <a href="<?php echo esc_url(admin_url('plugins.php')); ?>">Plugins</a> para atualizar.
                     </div>
                     <?php endif; ?>
                     <div class="mlpb-actions" style="margin-top:14px;">
-                        <a href="<?php echo esc_url(add_query_arg(['page' => 'ml-gif-pro', 'tab' => 'settings', 'mlgif_flush_updater' => '1', '_wpnonce' => wp_create_nonce('mlgif_flush_updater')])); ?>" class="button mlpb-action-button mlpb-action-button--secondary">🔄 Limpar cache e verificar agora</a>
+                        <a href="<?php echo esc_url(add_query_arg(['page' => 'ml-gif-pro', 'tab' => 'settings', 'mlgif_flush_updater' => '1', '_wpnonce' => wp_create_nonce('mlgif_flush_updater')])); ?>" class="button mlpb-action-button mlpb-action-button--secondary">Limpar cache e verificar agora</a>
                     </div>
                 </div>
             </section>
@@ -357,7 +361,7 @@ final class MLGIF_Admin_UI {
                             <th>#</th>
                             <th>Título</th>
                             <th>Dimensões</th>
-                            <th>Status</th>
+                            <th>Situação</th>
                             <th>Gerado em</th>
                             <th>URL do GIF</th>
                             <th>Ações</th>
@@ -379,7 +383,7 @@ final class MLGIF_Admin_UI {
                                 <span class="mlgif-status-badge <?php echo esc_attr($status_class); ?>"><?php echo esc_html($status_label); ?></span>
                                 <?php if ($p['status'] === 'error' && !empty($p['error_message'])) : ?>
                                     <div class="mlgif-inline-error" title="<?php echo esc_attr($p['error_message']); ?>">
-                                        ⚠ <?php echo esc_html(mb_strimwidth((string)$p['error_message'], 0, 80, '…')); ?>
+                                        <span class="dashicons dashicons-warning"></span> <?php echo esc_html(mb_strimwidth((string)$p['error_message'], 0, 80, '…')); ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
@@ -496,17 +500,17 @@ final class MLGIF_Admin_UI {
                         <div class="mlgif-url-row">
                             <input type="text" id="mlgif-output-url-field" value="<?php echo esc_url($output_url); ?>" readonly class="mlgif-url-input">
                             <button type="button" class="button button-primary mlpb-action-button" onclick="mlgifCopyUrl('<?php echo esc_js($output_url); ?>')">Copiar URL</button>
-                            <a href="<?php echo esc_url($output_url); ?>" download class="button mlpb-action-button mlpb-action-button--secondary">Download</a>
+                            <a href="<?php echo esc_url($output_url); ?>" download class="button mlpb-action-button mlpb-action-button--secondary">Baixar</a>
                         </div>
                     </div>
                     <?php if ($gif_size_str) : ?>
                     <div class="mlgif-optimize-badge">
-                        <span class="mlgif-opt-size">💾 <?php echo esc_html($gif_size_str); ?></span>
+                        <span class="mlgif-opt-size"><span class="dashicons dashicons-media-default"></span> <?php echo esc_html($gif_size_str); ?></span>
                         <?php if (preg_match('/\.webp$/i', $output_url)) : ?>
-                        <span class="mlgif-opt-level">🎨 WebP animado — cores reais</span>
+                        <span class="mlgif-opt-level"><span class="dashicons dashicons-art"></span> WebP animado — cores reais</span>
                         <?php else : ?>
-                        <span class="mlgif-opt-level">🎨 <?php echo esc_html($opt_labels[$opt_level_saved] ?? 'Nível ' . $opt_level_saved); ?></span>
-                        <span class="mlgif-opt-colors">🎭 <?php echo esc_html($opt_colors_saved); ?> cores</span>
+                        <span class="mlgif-opt-level"><span class="dashicons dashicons-art"></span> <?php echo esc_html($opt_labels[$opt_level_saved] ?? 'Nível ' . $opt_level_saved); ?></span>
+                        <span class="mlgif-opt-colors"><span class="dashicons dashicons-admin-appearance"></span> <?php echo esc_html($opt_colors_saved); ?> cores</span>
                         <?php endif; ?>
                     </div>
                     <?php endif; ?>
@@ -522,13 +526,13 @@ final class MLGIF_Admin_UI {
                         <input type="text" id="mlgif-title" value="<?php echo esc_attr($title); ?>" placeholder="Ex: Banner Produto Verão 2026">
                     </div>
 
-                    <div class="mlgif-section-title">Frames / Imagens</div>
+                    <div class="mlgif-section-title">Quadros / Imagens</div>
                     <div class="mlgif-frames-area" id="mlgif-frames-area">
                         <div id="mlgif-frames-list" class="mlgif-frames-list"></div>
                         <button type="button" class="button mlpb-action-button mlpb-action-button--secondary mlgif-add-images-btn" id="mlgif-media-btn">
-                            + Adicionar Imagens da Media Library
+                            + Adicionar Imagens da Biblioteca de Mídia
                         </button>
-                        <p class="mlpb-muted" style="margin-top:8px;font-size:12px;">Arraste os frames para reordenar. Clique no × para remover.</p>
+                        <p class="mlpb-muted" style="margin-top:8px;font-size:12px;">Arraste os quadros para reordenar. Clique no × para remover.</p>
                     </div>
 
                     <div class="mlgif-section-title" style="margin-top:20px;">Configurações do GIF</div>
@@ -541,7 +545,7 @@ final class MLGIF_Admin_UI {
                             <div class="mlgif-dim-row">
                                 <input type="number" id="mlgif-width" value="<?php echo esc_attr($width); ?>" min="1" max="<?php echo esc_attr($max_dim_w); ?>" data-dim="w">
                                 <button type="button" id="mlgif-lock-ratio" class="mlgif-lock-btn <?php echo $lock_ratio_on ? 'is-locked' : ''; ?>" title="Travar/destravar proporção">
-                                    <?php echo $lock_ratio_on ? '🔒' : '🔓'; ?>
+                                    <span class="dashicons dashicons-<?php echo $lock_ratio_on ? 'lock' : 'unlock'; ?>"></span>
                                 </button>
                             </div>
                         </div>
@@ -554,7 +558,7 @@ final class MLGIF_Admin_UI {
                             <div id="mlgif-size-indicator" class="mlgif-size-indicator"></div>
                         </div>
                         <div class="mlpb-field">
-                            <label for="mlgif-duration">Duração do frame (cs = 1/100s)</label>
+                            <label for="mlgif-duration">Duração do quadro (centésimos de segundo)</label>
                             <input type="number" id="mlgif-duration" value="<?php echo esc_attr($frame_duration); ?>" min="1" max="500">
                         </div>
                         <div class="mlpb-field">
@@ -564,22 +568,22 @@ final class MLGIF_Admin_UI {
                         <div class="mlpb-field">
                             <label for="mlgif-fit">Modo de ajuste</label>
                             <select id="mlgif-fit">
-                                <option value="cover" <?php selected($fit_mode, 'cover'); ?>>Cover (recortar para preencher)</option>
-                                <option value="contain" <?php selected($fit_mode, 'contain'); ?>>Contain (encaixar com fundo)</option>
-                                <option value="stretch" <?php selected($fit_mode, 'stretch'); ?>>Stretch (esticar)</option>
+                                <option value="cover" <?php selected($fit_mode, 'cover'); ?>>Preencher (recorta as sobras)</option>
+                                <option value="contain" <?php selected($fit_mode, 'contain'); ?>>Encaixar (com fundo)</option>
+                                <option value="stretch" <?php selected($fit_mode, 'stretch'); ?>>Esticar</option>
                             </select>
                         </div>
                         <div class="mlpb-field">
                             <label for="mlgif-transition">Transição</label>
                             <select id="mlgif-transition">
                                 <option value="none" <?php selected($transition, 'none'); ?>>Nenhuma</option>
-                                <option value="fade" <?php selected($transition, 'fade'); ?>>Fade (dissolve)</option>
-                                <option value="slide" <?php selected($transition, 'slide'); ?>>Slide (deslizar)</option>
+                                <option value="fade" <?php selected($transition, 'fade'); ?>>Esmaecer</option>
+                                <option value="slide" <?php selected($transition, 'slide'); ?>>Deslizar</option>
                                 <option value="zoom" <?php selected($transition, 'zoom'); ?>>Zoom sutil</option>
                             </select>
                         </div>
                         <div class="mlpb-field">
-                            <label for="mlgif-loop-mode">Loop</label>
+                            <label for="mlgif-loop-mode">Repetição</label>
                             <select id="mlgif-loop-mode">
                                 <option value="infinite" <?php selected($loop_infinite, true); ?>>Infinito</option>
                                 <option value="fixed" <?php selected($loop_infinite, false); ?>>Número fixo de repetições</option>
@@ -594,7 +598,7 @@ final class MLGIF_Admin_UI {
                         <div class="mlpb-field">
                             <label for="mlgif-bg-color">Cor de fundo</label>
                             <div class="mlgif-color-row">
-                                <input type="color" id="mlgif-bg-color-picker" value="<?php echo esc_attr(($settings['bg_color'] ?? '') ?: '#000000'); ?>" class="mlgif-color-picker" title="Escolher cor">
+                                <input type="color" id="mlgif-bg-color-picker" value="<?php echo esc_attr(($settings['bg_color'] ?? '') ?: '#1F1F1F'); ?>" class="mlgif-color-picker" title="Escolher cor">
                                 <input type="text" id="mlgif-bg-color" value="<?php echo esc_attr($settings['bg_color'] ?? ''); ?>" placeholder="transparente" maxlength="20" class="mlgif-color-text">
                                 <button type="button" class="mlgif-btn-transparent" title="Limpar — transparente">✕</button>
                             </div>
@@ -603,7 +607,7 @@ final class MLGIF_Admin_UI {
                         <div class="mlpb-field">
                             <label for="mlgif-margin">Margem interna (px)</label>
                             <input type="number" id="mlgif-margin" value="<?php echo esc_attr((int) ($settings['margin'] ?? 0)); ?>" min="0" max="200" placeholder="0">
-                            <p class="mlpb-muted" style="margin:4px 0 0;font-size:12px;">Espaço em pixels entre a imagem e as bordas do GIF. Default: 0 (sem margens).</p>
+                            <p class="mlpb-muted" style="margin:4px 0 0;font-size:12px;">Espaço em pixels entre a imagem e as bordas do GIF. Padrão: 0 (sem margens).</p>
                         </div>
 
                         <!-- FORMATO -->
@@ -625,7 +629,7 @@ final class MLGIF_Admin_UI {
                                 <?php endforeach; ?>
                             </select>
                             <p class="mlpb-muted" style="margin:6px 0 0;font-size:12px;">
-                                Todos os níveis usam paleta própria por imagem com pontilhado (dithering).
+                                Todos os níveis usam paleta própria por imagem, com pontilhado.
                                 Menos cores = arquivo menor e menos detalhe.
                             </p>
                         </div>
@@ -635,7 +639,7 @@ final class MLGIF_Admin_UI {
 
             <div class="mlpb-actions mlgif-editor-actions">
                 <button type="button" class="button button-primary mlpb-action-button" id="mlgif-save-generate-btn" <?php echo !$imagick_ok ? 'disabled title="Imagick não disponível"' : ''; ?>>
-                    <?php echo $status === 'generated' ? '🔄 Regenerar GIF' : '⚡ Salvar e Gerar GIF'; ?>
+                    <?php echo $status === 'generated' ? 'Regenerar GIF' : 'Salvar e Gerar GIF'; ?>
                 </button>
                 <button type="button" class="button mlpb-action-button mlpb-action-button--secondary" id="mlgif-save-only-btn">
                     Salvar Rascunho
@@ -684,7 +688,7 @@ final class MLGIF_Admin_UI {
             function updateRatioBtnUI(){
                 var btn = document.getElementById('mlgif-lock-ratio');
                 if(!btn) return;
-                btn.textContent = ratioLocked ? '🔒' : '🔓';
+                btn.innerHTML = '<span class="dashicons dashicons-' + (ratioLocked ? 'lock' : 'unlock') + '"></span>';
                 btn.classList.toggle('is-locked', ratioLocked);
                 btn.title = ratioLocked ? 'Proporção travada — clique para destravar' : 'Proporção livre — clique para travar';
             }
@@ -704,9 +708,9 @@ final class MLGIF_Admin_UI {
                 var cls     = 'mlgif-size-indicator';
                 var warn    = (w > MAX_W * 0.8 || h > MAX_H * 0.8 || est > 2097152);
                 if(warn) cls += ' is-warning';
-                var txt = '≈ ' + w + '×' + h + 'px · ' + frames + ' frames · ~' + estStr;
-                if(w >= MAX_W){ txt += ' ⚠ largura máxima'; cls = 'mlgif-size-indicator is-error'; }
-                if(h >= MAX_H){ txt += ' ⚠ altura máxima'; cls = 'mlgif-size-indicator is-error'; }
+                var txt = '≈ ' + w + '×' + h + 'px · ' + frames + ' quadros · ~' + estStr;
+                if(w >= MAX_W){ txt += ' — largura máxima'; cls = 'mlgif-size-indicator is-error'; }
+                if(h >= MAX_H){ txt += ' — altura máxima'; cls = 'mlgif-size-indicator is-error'; }
                 ind.className   = cls;
                 ind.textContent = txt;
             }
@@ -733,7 +737,7 @@ final class MLGIF_Admin_UI {
                 if(clearBtn && textEl && picker){
                     clearBtn.addEventListener('click', function(){
                         textEl.value  = '';
-                        picker.value  = '#000000';
+                        picker.value  = '#1F1F1F';
                     });
                 }
             })();
@@ -820,8 +824,8 @@ final class MLGIF_Admin_UI {
                     div.innerHTML   = '<span class="mlgif-frame-grip">☰</span>'
                         + '<button type="button" class="mlgif-frame-remove" data-id="' + id + '">×</button>'
                         + (thumb
-                            ? '<img src="' + thumb + '" class="mlgif-frame-thumb" alt="Frame ' + (idx + 1) + '">'
-                            : '<div class="mlgif-frame-thumb" style="background:#F2F2F2;display:flex;align-items:center;justify-content:center;color:#2D2D2D;font-size:11px;">sem thumb</div>')
+                            ? '<img src="' + thumb + '" class="mlgif-frame-thumb" alt="Quadro ' + (idx + 1) + '">'
+                            : '<div class="mlgif-frame-thumb mlgif-frame-nothumb">sem miniatura</div>')
                         + '<span class="mlgif-frame-label">' + (idx + 1) + '. ' + (info.title || 'ID ' + id) + '</span>';
                     list.appendChild(div);
                 });
@@ -954,27 +958,27 @@ final class MLGIF_Admin_UI {
                 var optLabel = isWebp ? 'WebP animado — cores reais' : (OPT_LABELS[optLevel] || ('Nível ' + optLevel));
                 var badge    = size
                     ? '<div class="mlgif-optimize-badge">'
-                      + '<span class="mlgif-opt-size">💾 ' + size + '</span>'
-                      + '<span class="mlgif-opt-level">🎨 ' + optLabel + '</span>'
-                      + (optColors ? '<span class="mlgif-opt-colors">🎭 ' + optColors + ' cores</span>' : '')
+                      + '<span class="mlgif-opt-size"><span class="dashicons dashicons-media-default"></span> ' + size + '</span>'
+                      + '<span class="mlgif-opt-level"><span class="dashicons dashicons-art"></span> ' + optLabel + '</span>'
+                      + (optColors ? '<span class="mlgif-opt-colors"><span class="dashicons dashicons-admin-appearance"></span> ' + optColors + ' cores</span>' : '')
                       + '</div>'
                     : '';
                 // Força reload do GIF sem cache
                 var cacheBuster = gifUrl + '?t=' + Date.now();
                 p.innerHTML = '<div class="mlgif-result-preview"><img src="' + cacheBuster + '" alt="GIF Gerado" class="mlgif-preview-img"></div>'
                     + '<div class="mlgif-result-meta">'
-                    + '<h3>✅ ' + (/\.webp$/i.test(gifUrl) ? 'WebP animado' : 'GIF') + ' gerado com sucesso!' + (size ? ' (' + size + ')' : '') + '</h3>'
+                    + '<h3>' + (/\.webp$/i.test(gifUrl) ? 'WebP animado' : 'GIF') + ' gerado com sucesso!' + (size ? ' (' + size + ')' : '') + '</h3>'
                     + '<div class="mlpb-field"><label>URL da animação</label>'
                     + '<div class="mlgif-url-row">'
                     + '<input type="text" value="' + gifUrl + '" readonly class="mlgif-url-input" id="mlgif-output-url-field">'
                     + '<button type="button" class="button button-primary mlpb-action-button" onclick="mlgifCopyUrl(\'' + gifUrl + '\')">Copiar URL</button>'
-                    + '<a href="' + gifUrl + '" download class="button mlpb-action-button mlpb-action-button--secondary">Download</a>'
+                    + '<a href="' + gifUrl + '" download class="button mlpb-action-button mlpb-action-button--secondary">Baixar</a>'
                     + '</div></div>'
                     + badge
                     + '<div class="mlpb-note">Shortcode: <code>[ml_gif_pro id="' + pid + '"]</code></div>'
                     + '</div>';
                 var btn = document.getElementById('mlgif-save-generate-btn');
-                if(btn){ btn.textContent = '🔄 Regenerar GIF'; btn.disabled = false; }
+                if(btn){ btn.textContent = 'Regenerar GIF'; btn.disabled = false; }
             }
 
             /* ── Polling de status ──
@@ -1020,9 +1024,9 @@ final class MLGIF_Admin_UI {
                                 if(anchor){ anchor.parentNode.insertBefore(errBox, anchor); }
                             }
                             errBox.style.display = 'block';
-                            errBox.textContent = '❌ ' + errMsg;
+                            errBox.textContent = errMsg;
                             var btn = document.getElementById('mlgif-save-generate-btn');
-                            if(btn){ btn.disabled = false; btn.textContent = '⚡ Salvar e Gerar GIF'; }
+                            if(btn){ btn.disabled = false; btn.textContent = 'Salvar e Gerar GIF'; }
                             return; // PARA o poll
                         }
 
@@ -1076,7 +1080,7 @@ final class MLGIF_Admin_UI {
                         try { data = JSON.parse(raw); } catch(e){
                             var btn2 = document.getElementById('mlgif-save-generate-btn');
                             if(btn2){ btn2.disabled = false; }
-                            showToast('Resposta inválida do servidor. Verifique os logs PHP.', 'error');
+                            showToast(generate ? 'A geração parou no servidor antes de terminar. Reduza o tamanho ou a quantidade de fotos e tente de novo.' : 'Resposta inválida do servidor. Verifique os registros do PHP.', 'error');
                             var errBox = document.getElementById('mlgif-debug-error');
                             if(!errBox){
                                 errBox = document.createElement('div');
@@ -1087,7 +1091,7 @@ final class MLGIF_Admin_UI {
                                 if(anchor){ anchor.parentNode.insertBefore(errBox, anchor); }
                             }
                             errBox.style.display = 'block';
-                            errBox.textContent   = 'RESPOSTA RAW:\n' + raw.substring(0, 2000);
+                            errBox.textContent   = (generate ? 'A geração parou no servidor. Reduza o tamanho ou a quantidade de fotos.\n\n' : '') + 'Resposta do servidor:\n' + raw.substring(0, 2000);
                             return;
                         }
                         if(cb) cb(data);
@@ -1130,6 +1134,7 @@ final class MLGIF_Admin_UI {
                         pollGenerationStatus(pid, 0);
 
                     } else {
+                        if(!PROJECT_ID && data.data && data.data.project_id){ PROJECT_ID = data.data.project_id; }
                         var errMsg = (data.data && data.data.error) || 'Erro ao gerar GIF.';
                         showToast(errMsg, 'error');
                         var btn4 = document.getElementById('mlgif-save-generate-btn');
@@ -1144,7 +1149,7 @@ final class MLGIF_Admin_UI {
                             if(anchor2){ anchor2.parentNode.insertBefore(errBox2, anchor2); }
                         }
                         errBox2.style.display = 'block';
-                        errBox2.textContent   = '❌ ' + errMsg;
+                        errBox2.textContent   = errMsg;
                     }
                 });
             });

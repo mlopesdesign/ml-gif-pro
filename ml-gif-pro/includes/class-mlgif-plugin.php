@@ -153,13 +153,14 @@ final class MLGIF_Plugin {
             $settings['optimize_level'] = max(1, min(3, (int) $settings['optimize_level']));
         }
 
-        // Salvar projeto
+        // Salvar o que a pessoa montou sem mexer na situação nem no GIF que já existe
+        $existing   = $id > 0 ? MLGIF_DB::get_project($id) : null;
         $project_id = MLGIF_DB::save_project([
             'id'       => $id,
             'title'    => $title,
             'images'   => $images,
             'settings' => $settings,
-            'status'   => 'generating',
+            'status'   => $existing ? (string) $existing['status'] : 'draft',
         ]);
 
         $project = MLGIF_DB::get_project($project_id);
@@ -167,25 +168,34 @@ final class MLGIF_Plugin {
             wp_send_json_error(['error' => 'Projeto não encontrado após salvar.']);
         }
 
-        // Remover GIF anterior
-        if (!empty($project['attachment_id']) && (int) $project['attachment_id'] > 0 && get_post((int) $project['attachment_id'])) {
-            wp_delete_attachment((int) $project['attachment_id'], true);
-        } elseif (!empty($project['output_path']) && file_exists((string) $project['output_path'])) {
-            @unlink((string) $project['output_path']);
+        // Medir a memória antes de qualquer coisa: se não couber, o GIF anterior fica como está
+        $global = $this->settings_manager->get_settings();
+        $memory = MLGIF_Helpers::check_memory($images, $settings, $global);
+        if (!$memory['ok']) {
+            if (empty($project['output_url'])) {
+                MLGIF_DB::update_error($project_id, (string) $memory['message']);
+            }
+            wp_send_json_error(['error' => $memory['message'], 'project_id' => $project_id]);
         }
 
-        // Limites para geração
         @set_time_limit(600);
-        $mem = MLGIF_Helpers::prepare_memory(256);
-        if (!$mem['ok']) {
-            MLGIF_DB::update_error($project_id, (string) $mem['message']);
-            wp_send_json_error(['error' => $mem['message'], 'project_id' => $project_id]);
-        }
+        MLGIF_DB::update_status($project_id, 'generating');
+
+        // Se o PHP morrer no meio (memória ou tempo), o projeto não fica preso em "gerando"
+        $reserve = str_repeat('x', 1048576);
+        register_shutdown_function(static function () use ($project_id, &$reserve): void {
+            $reserve = null;
+            MLGIF_DB::fail_if_generating($project_id);
+        });
+
+        $old_path = (string) ($project['output_path'] ?? '');
 
         // Geração síncrona — responde com URL após concluir.
-        // send_json_and_continue removido: depende de fastcgi_finish_request
-        // que não está disponível neste servidor, causando polling infinito.
-        $result = $this->engine->generate($project_id, $project);
+        try {
+            $result = $this->engine->generate($project_id, $project);
+        } catch (Throwable $e) {
+            $result = ['success' => false, 'error' => 'Erro: ' . $e->getMessage()];
+        }
 
         if (empty($result['success'])) {
             MLGIF_DB::update_error($project_id, (string) ($result['error'] ?? 'Erro desconhecido.'));
@@ -193,6 +203,11 @@ final class MLGIF_Plugin {
                 'error'      => $result['error'] ?? 'Erro ao gerar GIF.',
                 'project_id' => $project_id,
             ]);
+        }
+
+        // O GIF anterior só sai depois que o novo está pronto
+        if ($old_path !== '' && $old_path !== (string) ($result['path'] ?? '') && empty($project['attachment_id']) && file_exists($old_path)) {
+            @unlink($old_path);
         }
 
         MLGIF_DB::update_optimize_meta(

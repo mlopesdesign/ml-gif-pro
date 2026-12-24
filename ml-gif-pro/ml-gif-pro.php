@@ -2,8 +2,8 @@
 /**
  * Plugin Name: ML Gif Pro
  * Plugin URI: https://mlopesdesign.com.br
- * Description: Gerador profissional de GIF animado físico a partir de imagens da Media Library. Salva o arquivo .gif real em /wp-content/uploads/ para uso direto em banners, carrosséis e campos de URL.
- * Version: 1.2.1
+ * Description: Gerador profissional de GIF animado físico a partir de imagens da Biblioteca de Mídia. Salva o arquivo .gif real em /wp-content/uploads/ para uso direto em banners, carrosséis e campos de URL.
+ * Version: 1.2.2
  * Requires at least: 6.0
  * Requires PHP: 8.0
  * Author: Marcio Lopes
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MLGIF_VERSION', '1.2.1');
+define('MLGIF_VERSION', '1.2.2');
 define('MLGIF_FILE', __FILE__);
 define('MLGIF_DIR', plugin_dir_path(__FILE__));
 define('MLGIF_URL', plugin_dir_url(__FILE__));

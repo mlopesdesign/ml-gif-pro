@@ -97,7 +97,8 @@ final class MLGIF_Engine {
             $processed_frames = [];
 
             foreach ($frames as $frame_path) {
-                $src = new Imagick($frame_path);
+                // [0]: de um GIF ou WebP animado entra só o primeiro quadro, sem abrir os outros na memória
+                $src = new Imagick($frame_path . '[0]');
 
                 if ($src->getNumberImages() > 1) {
                     $src->setIteratorIndex(0);
@@ -302,12 +303,12 @@ final class MLGIF_Engine {
 
         } catch (ImagickException $e) {
             return ['success' => false, 'error' => 'Imagick: ' . $e->getMessage()];
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             return ['success' => false, 'error' => 'Erro: ' . $e->getMessage()];
         }
 
         if (!file_exists($out_path) || filesize($out_path) === 0) {
-            return ['success' => false, 'error' => 'GIF não gravado. Path: ' . $out_path];
+            return ['success' => false, 'error' => 'GIF não gravado. Caminho: ' . $out_path];
         }
 
         $final_size = (int) filesize($out_path);

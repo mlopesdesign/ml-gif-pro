@@ -60,9 +60,27 @@ final class MLGIF_DB {
         }
     }
 
+    const STUCK_MESSAGE = 'A geração parou antes de terminar (memória ou tempo do servidor). Reduza o tamanho ou a quantidade de fotos e tente de novo.';
+
+    /** Chamado quando a requisição de geração termina: o que ainda estiver "gerando" vira erro. */
+    public static function fail_if_generating(int $id): void {
+        global $wpdb;
+        $wpdb->update(self::table(), ['status' => 'error', 'error_message' => self::STUCK_MESSAGE], ['id' => $id, 'status' => 'generating'], ['%s', '%s'], ['%d', '%s']);
+    }
+
+    /** Processo morto pelo servidor não avisa: "gerando" há mais de 15 minutos vira erro. */
+    private static function release_stuck(): void {
+        global $wpdb;
+        $table = self::table();
+        $limit = date('Y-m-d H:i:s', strtotime(current_time('mysql')) - 900);
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $wpdb->query($wpdb->prepare("UPDATE `{$table}` SET status = 'error', error_message = %s WHERE status = 'generating' AND output_url = '' AND updated_at < %s", self::STUCK_MESSAGE, $limit));
+    }
+
     public static function get_all_projects(): array {
         global $wpdb;
         $table   = self::table();
+        self::release_stuck();
         // Corrigir status incorreto: se output_url existe, o GIF foi gerado — forçar status 'generated'
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $wpdb->query("UPDATE `{$table}` SET status = 'generated', error_message = '' WHERE status IN ('generating','error','draft') AND output_url != ''");
@@ -76,6 +94,7 @@ final class MLGIF_DB {
     public static function get_project(int $id): ?array {
         global $wpdb;
         $table = self::table();
+        self::release_stuck();
 
         // BUG 3 FIX: aplicar correção de status antes de retornar
         // A tela de edição usa get_project diretamente, não passa por get_all_projects
