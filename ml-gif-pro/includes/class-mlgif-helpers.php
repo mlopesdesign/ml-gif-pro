@@ -109,7 +109,8 @@ final class MLGIF_Helpers {
     }
 
     public static function logo_url(): string {
-        return esc_url(MLGIF_URL . 'assets/images/logo-wordpress.png');
+        // A versão no endereço impede o navegador de mostrar o logo antigo depois de atualizar
+        return esc_url(MLGIF_URL . 'assets/images/logo-wordpress.png?ver=' . MLGIF_VERSION);
     }
 
     public static function format_bytes(int $bytes): string {
