@@ -4,7 +4,7 @@ Tags: gif, animated gif, image, media, banner
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,9 @@ Recursos principais:
 * /wp-content/uploads/ com permissão de escrita
 
 == Changelog ==
+
+= 1.2.5 =
+* Contraste e legibilidade: texto de botoes, abas, listas, campos, foco e avisos sempre legivel (paleta ML).
 
 = 1.2.4 =
 * Contraste e legibilidade: texto de botoes, abas, listas, campos, foco e avisos sempre legivel (paleta ML).
