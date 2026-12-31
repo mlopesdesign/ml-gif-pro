@@ -4,7 +4,7 @@ Tags: gif, animated gif, image, media, banner
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,9 @@ Recursos principais:
 * /wp-content/uploads/ com permissão de escrita
 
 == Changelog ==
+
+= 1.2.3 =
+* Avisos na tela (toasts) legiveis: sucesso em verde, erro em vermelho, texto com contraste.
 
 = 1.2.2 =
 * Antes de gerar, o plugin mede a memória do servidor; se o GIF não couber, avisa para reduzir o tamanho ou a quantidade de fotos, e o GIF anterior continua no ar.
